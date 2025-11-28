@@ -28,7 +28,6 @@ public class KeyInputHandler implements KeyListener {
                 break;
         }
     }
-
     @Override
     public void keyTyped(KeyEvent e) {}
     @Override

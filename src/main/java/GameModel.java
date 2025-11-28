@@ -13,7 +13,6 @@ public class GameModel {
     public final int screenWidth = tileSize * maxScreenCol;
     public final int screenHeight = tileSize * maxScreenRow;
 
-    // Az állapot változók publikusak (vagy getter/setter), hogy a GameLoop könnyen elérje őket
     public boolean jump = false;
     public boolean scrollDown = false;
     private List<GameObject> gameObjects = new ArrayList<>();
@@ -34,16 +33,12 @@ public class GameModel {
         return player;
     }
 
-    // --- Tisztán logikai metódusok (időzítés nélkül) ---
-
-    // Ellenőrzi, hogy kell-e görgetni a pályát
     public void checkScrollCondition() {
         if (player.getY() < screenHeight / 4 && !jump && !scrollDown) {
             scrollDown = true;
         }
     }
 
-    // Végrehajt egy lépést a pálya görgetésben
     public void performScrollStep() {
         player.setSpeedY(20);
         player.move();
@@ -68,7 +63,6 @@ public class GameModel {
         jump = false;
     }
 
-    // Ütközésvizsgálat és autók mozgatása
     public boolean updatePositionsAndCheckCollision() {
         boolean collision = false;
         for (GameObject go : gameObjects) {
@@ -78,7 +72,6 @@ public class GameModel {
         return collision;
     }
 
-    // Pálya "léptetése" (a régi counter == 10 logika)
     public void moveWorldStep() {
         for (GameObject go : gameObjects) {
             go.cameraMove(1);

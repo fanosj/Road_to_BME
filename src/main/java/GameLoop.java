@@ -22,13 +22,8 @@ public class GameLoop implements Runnable {
     public void run() {
         while (isRunning) {
             counter++;
-
-            // 1. Logika (Model frissítése az idő függvényében)
-
-            // Pálya görgetés kezdésének ellenőrzése
             model.checkScrollCondition();
 
-            // Görgetés folyamata
             if (model.scrollDown) {
                 model.performScrollStep();
                 scrollCounter++;
@@ -38,7 +33,6 @@ public class GameLoop implements Runnable {
                 }
             }
 
-            // Ugrás folyamata
             if (model.jump) {
                 if (jumpCounter < 5) {
                     model.performJumpStep();
@@ -49,16 +43,13 @@ public class GameLoop implements Runnable {
                 }
             }
 
-            // Világ lassú mozgása (minden 10. tickben)
             if(counter >= 10){
                 model.moveWorldStep();
                 counter = 0;
             }
 
-            // Ütközés és autók mozgatása
             boolean collision = model.updatePositionsAndCheckCollision();
 
-            // 2. Megjelenítés
             view.repaint();
 
             if(collision) {
