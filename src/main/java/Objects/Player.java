@@ -22,15 +22,11 @@ public class Player {
     public BufferedImage getImg(){return img;}
     public int getX(){return x;}
     public int getY(){return y;}
-    public boolean hasCollided(GameObject obj){
-        return y == obj.getY() && Math.abs(x - obj.getX()) < 78;
+    public boolean hasCollided(GameObject obj){return y == obj.getY() && Math.abs(x - obj.getX()) < 78;
     }
     public void cameraMove() {
         y += 1;
     }
     public void setSpeedX(int speedX) {this.speedX = speedX;}
     public void setSpeedY(int speedY) {this.speedY = speedY;}
-    public boolean isOutOfBounds(int panelWidth, int offSet){
-        return x  + offSet < 0 || x + tileSize + offSet >= panelWidth;
-    }
 }

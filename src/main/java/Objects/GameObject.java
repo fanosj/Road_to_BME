@@ -19,9 +19,7 @@ public class GameObject {
     public BufferedImage getImg() {return img;}
     public int getX() {return x;}
     public int getY() {return y;}
-    public void move(){
-        x += speed;
-    }
+    public void move(){x += speed;}
     public void cameraMove(int offset) {
         y += offset;
     }

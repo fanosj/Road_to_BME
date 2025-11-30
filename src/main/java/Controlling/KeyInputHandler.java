@@ -1,3 +1,5 @@
+package Controlling;
+
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
@@ -25,6 +27,9 @@ public class KeyInputHandler implements KeyListener {
                 break;
             case KeyEvent.VK_D:
                 controller.requestMovement(20, 0);
+                break;
+            case KeyEvent.VK_ESCAPE:
+                controller.handleEscape();
                 break;
         }
     }

@@ -1,4 +1,4 @@
-import javax.swing.*;
+package GameSystem;
 
 public class Main {
 

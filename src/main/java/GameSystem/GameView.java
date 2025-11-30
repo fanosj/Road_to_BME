@@ -1,3 +1,5 @@
+package GameSystem;
+
 import Objects.GameObject;
 import javax.swing.*;
 import java.awt.*;
@@ -29,7 +31,7 @@ public class GameView extends JPanel {
     }
 
     @Override
-    protected void paintComponent(Graphics g) {
+    protected synchronized void paintComponent(Graphics g) {
         super.paintComponent(g);
         if (model == null || model.getPlayer() == null) {
             return;
