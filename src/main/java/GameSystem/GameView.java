@@ -1,6 +1,8 @@
 package GameSystem;
 
 import Objects.GameObject;
+import Objects.Road;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -41,10 +43,14 @@ public class GameView extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        for(Road road : model.getRoads()) {
+            if(road.getImg() != null) System.out.println("jjjaj guszti");
+            g2.drawImage(road.getImg(), road.getX(), road.getY(), model.tileSize * 8, model.tileSize, null);
+        }
 
         for(GameObject go : model.getGameObjects()) {
             if (go.getImg() != null) {
-                g2.drawImage(go.getImg(), go.getX(), go.getY(), model.tileSize, model.tileSize, null);
+                g2.drawImage(go.getImg(), go.getX(), go.getY(), go.getWidth(), go.getHeight(), null);
             }
         }
         if (model.getPlayer().getImg() != null) {

@@ -28,18 +28,12 @@ public class Player {
         else currentImgIndex++;
     }
     public void setImgIndex(int index){
-        switch(index){
-            case 0 -> currentImgIndex = 0;
-            case 1 -> currentImgIndex = 0;
-            case 2 -> currentImgIndex = 0;
-            case 3 -> currentImgIndex = 0;
-        }
+        currentImgIndex = 0;
     }
     public BufferedImage getImg(){return images.get(currentImgIndex);}
     public int getX(){return x;}
     public int getY(){return y;}
-    public boolean hasCollided(GameObject obj){return y == obj.getY() && Math.abs(x - obj.getX()) < 78;
-    }
+    public boolean hasCollided(GameObject obj){return y == obj.getY() && Math.abs(x + 27 - (obj.getX() + obj.getWidth()/2) )< 23 + obj.getWidth() / 2;}
     public void cameraMove() {
         y += 1;
     }

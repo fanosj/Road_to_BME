@@ -23,4 +23,9 @@ public class GameObject {
     public void cameraMove(int offset) {
         y += offset;
     }
+    public int getSpeed() {return speed;}
+    public int getWidth() {return width;}
+    public int getHeight() {return height;}
+    public void setX(int x) {this.x = x;}
+    public void setY(int y) {this.y = y;}
 }

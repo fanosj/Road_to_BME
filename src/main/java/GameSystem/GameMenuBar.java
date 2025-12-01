@@ -1,7 +1,7 @@
 package GameSystem;
 
 import javax.swing.*;
-import java.awt.*; // Fontos az új import a Font és Dimension miatt
+import java.awt.*;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 
@@ -11,45 +11,70 @@ public class GameMenuBar extends JMenuBar {
     public static final String CMD_EXIT = "CMD_EXIT";
     public static final String CMD_SHOW_HIGHSCORE = "CMD_SHOW_HIGHSCORE";
 
-    public GameMenuBar(ActionListener controller) {
-        // --- STÍLUS BEÁLLÍTÁSOK ---
-        // Létrehozunk egy szép nagy betűtípust
-        Font bigFont = new Font("SansSerif", Font.BOLD, 24);
+    // ÚJ PARANCSOK
+    public static final String CMD_DIFF_EASY = "CMD_DIFF_EASY";
+    public static final String CMD_DIFF_MEDIUM = "CMD_DIFF_MEDIUM";
+    public static final String CMD_DIFF_HARD = "CMD_DIFF_HARD";
 
-        // Játék Főmenü (Ami a csíkon látszik)
+    public GameMenuBar(ActionListener controller) {
+        Font bigFont = new Font("SansSerif", Font.BOLD, 24);
+        Font subFont = new Font("SansSerif", Font.PLAIN, 20); // Kisebb betű az almenünek
+
         JMenu gameMenu = new JMenu("JÁTÉK MENÜ");
         gameMenu.setFont(bigFont);
         gameMenu.setMnemonic(KeyEvent.VK_J);
 
-        // --- MENÜPONTOK ---
+        // --- EREDETI MENÜPONTOK ---
+        JMenuItem newGameItem = createMenuItem("Új Játék Indítása", CMD_NEW_GAME, controller, bigFont);
+        JMenuItem exitItem = createMenuItem("Kilépés", CMD_EXIT, controller, bigFont);
+        JMenuItem scoreItem = createMenuItem("Toplista", CMD_SHOW_HIGHSCORE, controller, bigFont);
 
-        // Új Játék
-        JMenuItem newGameItem = new JMenuItem("Új Játék Indítása");
-        newGameItem.setFont(bigFont); // Nagy betű
-        newGameItem.setPreferredSize(new Dimension(300, 50)); // Kényszerített méret (szélesség, magasság)
-        newGameItem.setActionCommand(CMD_NEW_GAME);
-        newGameItem.addActionListener(controller);
-
-        // Kilépés
-        JMenuItem exitItem = new JMenuItem("Kilépés a Windowsba");
-        exitItem.setFont(bigFont);
-        exitItem.setPreferredSize(new Dimension(300, 50));
-        exitItem.setActionCommand(CMD_EXIT);
-        exitItem.addActionListener(controller);
-
-        JMenuItem scoreItem = new JMenuItem("Toplista Megtekintése");
-        scoreItem.setFont(bigFont);
-        scoreItem.setPreferredSize(new Dimension(250, 40));
-        scoreItem.setActionCommand(CMD_SHOW_HIGHSCORE);
-        scoreItem.addActionListener(controller);
-
-        // Összepakolás
         gameMenu.add(newGameItem);
-        gameMenu.addSeparator(); // A vonal is igazodik majd
-        gameMenu.add(exitItem);
         gameMenu.addSeparator();
         gameMenu.add(scoreItem);
+        gameMenu.addSeparator();
+        gameMenu.add(exitItem);
+
+        // --- ÚJ: NEHÉZSÉG MENÜ ---
+        JMenu diffMenu = new JMenu("NEHÉZSÉG");
+        diffMenu.setFont(bigFont);
+
+        // Csoportba rendezzük őket, hogy egyszerre csak egy lehessen aktív
+        ButtonGroup group = new ButtonGroup();
+
+        JRadioButtonMenuItem easyItem = createRadioItem("Könnyű (Easy)", CMD_DIFF_EASY, controller, subFont);
+        easyItem.setSelected(true); // Alapértelmezett
+
+        JRadioButtonMenuItem mediumItem = createRadioItem("Közepes (Medium)", CMD_DIFF_MEDIUM, controller, subFont);
+
+        JRadioButtonMenuItem hardItem = createRadioItem("Nehéz (Hard)", CMD_DIFF_HARD, controller, subFont);
+
+        group.add(easyItem);
+        group.add(mediumItem);
+        group.add(hardItem);
+
+        diffMenu.add(easyItem);
+        diffMenu.add(mediumItem);
+        diffMenu.add(hardItem);
 
         this.add(gameMenu);
+        this.add(diffMenu); // Hozzáadjuk a fősávhoz
+    }
+
+    // Segédfüggvény a kód tisztasága érdekében
+    private JMenuItem createMenuItem(String text, String cmd, ActionListener listener, Font font) {
+        JMenuItem item = new JMenuItem(text);
+        item.setFont(font);
+        item.setActionCommand(cmd);
+        item.addActionListener(listener);
+        return item;
+    }
+
+    private JRadioButtonMenuItem createRadioItem(String text, String cmd, ActionListener listener, Font font) {
+        JRadioButtonMenuItem item = new JRadioButtonMenuItem(text);
+        item.setFont(font);
+        item.setActionCommand(cmd);
+        item.addActionListener(listener);
+        return item;
     }
 }

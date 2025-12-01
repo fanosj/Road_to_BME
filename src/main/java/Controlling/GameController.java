@@ -45,8 +45,14 @@ public class GameController implements ActionListener {
             img = loadImage("/player" + i + ".png");
             images.add(img);
         }
-        img = loadImage("/car1.png");
-        images.add(img);
+        for(int i = 1; i < 6; i++) {
+            img = loadImage("/car" + i + ".png");
+            images.add(img);
+        }
+        for(int i = 1; i < 5; i++) {
+            img = loadImage("/road" + i + ".png");
+            images.add(img);
+        }
 
         this.model = new GameModel(images);
         this.view.setModel(model);
@@ -64,30 +70,23 @@ public class GameController implements ActionListener {
     }
 
     public void handleGameOver() {
-        // Mivel a GameLoop külön szálon fut, a Swing ablakokat (UI)
-        // biztonságosan az Event Dispatch Thread-en kell kezelni:
         SwingUtilities.invokeLater(() -> {
             int finalScore = model.getScore();
+            // Lekérdezzük a jelenlegi nehézséget a mentéshez
+            String difficulty = model.getDifficulty();
 
-            // Bekérjük a nevet egy felugró ablakban
             String name = JOptionPane.showInputDialog(
                     view,
-                    "Sajnos ütköztél!\nElért pontszám: " + finalScore + "\n\nÍrd be a neved a toplistához:",
+                    "Sajnos ütköztél!\nSzint: " + difficulty + "\nPontszám: " + finalScore + "\n\nÍrd be a neved:",
                     "Játék Vége",
                     JOptionPane.PLAIN_MESSAGE
             );
 
-            // Ha nem nyomott Mégsem-et és írt be valamit
             if (name != null && !name.trim().isEmpty()) {
-                // Mentés
-                scoreManager.addScore(name, finalScore, "Normál"); // Nehézség fixen "Normál", vagy paraméterezhető
-
-                // Megmutatjuk a toplistát, hogy lássa magát
+                // Itt most már a valódi nehézséget mentjük el a "Normál" helyett
+                scoreManager.addScore(name, finalScore, difficulty);
                 showHighScores();
             }
-
-            // Opcionális: Visszaállás vagy új játék indítása azonnal?
-            // Most csak hagyjuk megállva a játékot, a menüből indíthat újat.
         });
     }
 
@@ -106,15 +105,28 @@ public class GameController implements ActionListener {
 
         switch (command) {
             case GameMenuBar.CMD_NEW_GAME:
-                System.out.println("Új játék indítása...");
-                initGame(); // Újrainicializáljuk a játékot
-                view.requestFocusInWindow(); // Visszaadjuk a fókuszt a játéknak, hogy a billentyűk működjenek
+                initGame();
+                view.requestFocusInWindow();
                 break;
             case GameMenuBar.CMD_EXIT:
                 System.exit(0);
                 break;
             case GameMenuBar.CMD_SHOW_HIGHSCORE:
-                showHighScores(); // <--- 4. ITT HÍVJUK MEG
+                showHighScores();
+                break;
+
+            // --- ÚJ RÉSZEK ---
+            case GameMenuBar.CMD_DIFF_EASY:
+                if(model != null) model.setDifficulty("Könnyű");
+                view.requestFocusInWindow(); // Visszaadjuk a fókuszt, hogy lehessen mozogni
+                break;
+            case GameMenuBar.CMD_DIFF_MEDIUM:
+                if(model != null) model.setDifficulty("Közepes");
+                view.requestFocusInWindow();
+                break;
+            case GameMenuBar.CMD_DIFF_HARD:
+                if(model != null) model.setDifficulty("Nehéz");
+                view.requestFocusInWindow();
                 break;
         }
     }
