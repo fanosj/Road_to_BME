@@ -3,6 +3,7 @@ import GameSystem.*;
 
 public class GameLoop implements Runnable {
 
+    private GameController controller;
     private GameModel model;
     private GameView view;
     private boolean isRunning = true;
@@ -13,7 +14,8 @@ public class GameLoop implements Runnable {
     private int scrollCounter = 0;
     private boolean isPaused = false;
 
-    public GameLoop(GameModel model, GameView view) {
+    public GameLoop(GameModel model, GameView view,GameController controller) {
+        this.controller = controller;
         this.model = model;
         this.view = view;
     }
@@ -31,7 +33,7 @@ public class GameLoop implements Runnable {
     @Override
     public void run() {
         while (isRunning) {
-            if(isPaused) {
+            if(!isPaused) {
                 model.checkScrollCondition();
                 if (model.scrollDown) {
                     model.addIfScroll(scrollCounter);
@@ -53,6 +55,7 @@ public class GameLoop implements Runnable {
 
                 if (model.jump) {
                     if (jumpCounter < 5) {
+                        model.updatePlayerImgIndex();
                         model.performJumpStep();
                         jumpCounter++;
                     } else {
@@ -66,8 +69,13 @@ public class GameLoop implements Runnable {
 
 
                 if(collision) {
-                    System.out.println("Game Over!");
-                    stop();
+                    if(collision) {
+                        System.out.println("Game Over!");
+                        stop(); // Loop leállítása
+
+                        // ÚJ: Szólunk a Controllernek, hogy vége
+                        controller.handleGameOver();
+                    }
                 }
             }
 

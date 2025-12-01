@@ -1,6 +1,7 @@
 package Controlling;
 
 import GameSystem.*;
+import leaderBoard.*;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -8,6 +9,7 @@ import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.util.List;
 
 public class GameController implements ActionListener {
 
@@ -15,9 +17,11 @@ public class GameController implements ActionListener {
     private GameView view;
     private GameLoop gameLoop;
     private Thread gameThread;
+    private ScoreManager scoreManager;
 
     public GameController(GameView view) {
         this.view = view;
+        this.scoreManager = new ScoreManager();
         initGame();
     }
 
@@ -35,10 +39,16 @@ public class GameController implements ActionListener {
         }
 
         // 2. Csak ezután hozzuk létre az újat (ez a rész marad a régi)
-        BufferedImage carImg = loadImage("/car1.png");
-        BufferedImage playerImg = loadImage("/player3.png");
+        List<BufferedImage> images = new java.util.ArrayList<>();
+        BufferedImage img = null;
+        for(int i = 1; i < 5; i++) {
+            img = loadImage("/player" + i + ".png");
+            images.add(img);
+        }
+        img = loadImage("/car1.png");
+        images.add(img);
 
-        this.model = new GameModel(carImg, playerImg);
+        this.model = new GameModel(images);
         this.view.setModel(model);
 
         KeyInputHandler inputHandler = new KeyInputHandler(this);
@@ -47,11 +57,49 @@ public class GameController implements ActionListener {
             this.view.removeKeyListener(kl);
         }
         this.view.addKeyListener(inputHandler);
-        this.gameLoop = new GameLoop(model, view);
+        this.gameLoop = new GameLoop(model, view,this);
         this.gameThread = new Thread(gameLoop);
         this.gameThread.start();
         view.requestFocusInWindow();
     }
+
+    public void handleGameOver() {
+        // Mivel a GameLoop külön szálon fut, a Swing ablakokat (UI)
+        // biztonságosan az Event Dispatch Thread-en kell kezelni:
+        SwingUtilities.invokeLater(() -> {
+            int finalScore = model.getScore();
+
+            // Bekérjük a nevet egy felugró ablakban
+            String name = JOptionPane.showInputDialog(
+                    view,
+                    "Sajnos ütköztél!\nElért pontszám: " + finalScore + "\n\nÍrd be a neved a toplistához:",
+                    "Játék Vége",
+                    JOptionPane.PLAIN_MESSAGE
+            );
+
+            // Ha nem nyomott Mégsem-et és írt be valamit
+            if (name != null && !name.trim().isEmpty()) {
+                // Mentés
+                scoreManager.addScore(name, finalScore, "Normál"); // Nehézség fixen "Normál", vagy paraméterezhető
+
+                // Megmutatjuk a toplistát, hogy lássa magát
+                showHighScores();
+            }
+
+            // Opcionális: Visszaállás vagy új játék indítása azonnal?
+            // Most csak hagyjuk megállva a játékot, a menüből indíthat újat.
+        });
+    }
+
+    private void showHighScores() {
+        // Megkeressük a szülő ablakot a Dialoghoz
+        JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(view);
+
+        // Létrehozzuk és megjelenítjük a Swing Dialogot
+        HighScoreDialog dialog = new HighScoreDialog(parentFrame, scoreManager);
+        dialog.setVisible(true); // Mivel modal=true, itt megáll a futás amíg be nem zárják
+    }
+
     @Override
     public void actionPerformed(ActionEvent e) {
         String command = e.getActionCommand();
@@ -65,39 +113,54 @@ public class GameController implements ActionListener {
             case GameMenuBar.CMD_EXIT:
                 System.exit(0);
                 break;
+            case GameMenuBar.CMD_SHOW_HIGHSCORE:
+                showHighScores(); // <--- 4. ITT HÍVJUK MEG
+                break;
         }
     }
     public void handleEscape() {
-        // 1. Szünet állapot váltása (ez marad)
+        // 1. Pause váltása
         if (gameLoop != null) {
             gameLoop.togglePause();
         }
+        boolean isPaused = gameLoop.isPaused();
 
-        // 2. Menü vezérlése (NYITÁS ÉS ZÁRÁS)
+        // 2. Ablak és Menü kezelése
         java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor(view);
 
-        if (window instanceof javax.swing.JFrame) {
-            javax.swing.JFrame frame = (javax.swing.JFrame) window;
-            javax.swing.JMenuBar bar = frame.getJMenuBar();
+        if (window instanceof JFrame) {
+            JFrame frame = (javax.swing.JFrame) window;
+            JMenuBar bar = frame.getJMenuBar();
 
             if (bar != null && bar.getMenuCount() > 0) {
-                javax.swing.JMenu gameMenu = bar.getMenu(0); // Az első menü ("Játék")
+                // A. LÁTHATÓSÁG KAPCSOLÁSA
+                // Ha szünet van -> Legyen látható a csík. Ha nincs -> Tűnjön el.
+                bar.setVisible(isPaused);
 
-                boolean isPaused = gameLoop.isPaused();
+                // B. ABLAK ÚJRATERVEZÉSE (Nagyon fontos!)
+                // Mivel a menüsor megjelenése megváltoztatja az ablak tartalmát,
+                // szólni kell a keretnek, hogy rajzolja újra a layoutot.
+                frame.revalidate();
+                frame.repaint();
 
-                // ITT A JAVÍTÁS:
-                // Szinkronizáljuk a menüt a szünet állapottal.
-                // Ha true (szünet) -> Kinyit.
-                // Ha false (játék) -> Bezár.
-                gameMenu.setSelected(!isPaused);
-                gameMenu.setPopupMenuVisible(!isPaused);
+                // C. MENÜ LENYITÁSA
+                JMenu gameMenu = bar.getMenu(0);
+
+                // Csak akkor nyitjuk le, ha épp most léptünk be a szünetbe
+                if (isPaused) {
+                    gameMenu.setSelected(true);
+                    // Egy pici késleltetés néha kellhet, hogy a revalidate lefusson,
+                    // de általában működik enélkül is.
+                    gameMenu.setPopupMenuVisible(true);
+                } else {
+                    gameMenu.setPopupMenuVisible(false);
+                    gameMenu.setSelected(false);
+                }
             }
         }
 
-        // 3. Fókusz visszaadása
-        // Ha levettük a szünetet, nagyon fontos, hogy a játék (View) visszakapja a fókuszt,
-        // különben nem fogod tudni irányítani az autót a billentyűkkel.
-        if (gameLoop.isPaused()) {
+        // 3. Fókusz visszaadása a játéknak
+        if (isPaused) {
             view.requestFocusInWindow();
         }
     }
@@ -105,6 +168,11 @@ public class GameController implements ActionListener {
     public void requestMovement(int speedX, int speedY) {
         model.tryToJump(speedX, speedY);
     }
+
+    public void setImagePlayer(int x){
+        model.playImgindex(x);
+    }
+
 
     private BufferedImage loadImage(String path) {
         BufferedImage img = null;

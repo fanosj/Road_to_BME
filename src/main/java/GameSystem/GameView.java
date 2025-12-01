@@ -40,6 +40,7 @@ public class GameView extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
         for(GameObject go : model.getGameObjects()) {
             if (go.getImg() != null) {
@@ -49,7 +50,32 @@ public class GameView extends JPanel {
         if (model.getPlayer().getImg() != null) {
             g2.drawImage(model.getPlayer().getImg(), model.getPlayer().getX(), model.getPlayer().getY(), model.tileSize, model.tileSize, null);
         }
-
+        drawScore(g2);
         g2.dispose();
+    }
+    private void drawScore(Graphics2D g2) {
+        // Betűtípus beállítása: Arial, Félkövér, 30-as méret
+        g2.setFont(new Font("Arial", Font.BOLD, 30));
+        g2.setColor(Color.WHITE); // Fehér szín
+
+        String text = "Pontszám: " + model.getScore();
+
+        // Kiszámoljuk a szöveg szélességét, hogy mindig a jobb szélhez igazodjon
+        FontMetrics metrics = g2.getFontMetrics();
+        int textWidth = metrics.stringWidth(text);
+
+        // Koordináták:
+        // X = Képernyő széle - Szöveg szélessége - 20 pixel margó
+        int x = model.screenWidth - textWidth - 20;
+        // Y = 40 pixel fentről
+        int y = 40;
+
+        // Opcionális: Árnyék a szöveg mögé, hogy jobban olvasható legyen világos háttérnél is
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, x + 2, y + 2); // Kicsit elcsúsztatva feketével
+
+        // A tényleges fehér szöveg
+        g2.setColor(Color.WHITE);
+        g2.drawString(text, x, y);
     }
 }

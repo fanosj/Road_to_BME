@@ -18,15 +18,19 @@ public class KeyInputHandler implements KeyListener {
         switch (e.getKeyCode()) {
             case KeyEvent.VK_W:
                 controller.requestMovement(0, -20);
+                controller.setImagePlayer(1);
                 break;
             case KeyEvent.VK_S:
                 controller.requestMovement(0, 20);
+                controller.setImagePlayer(0);
                 break;
             case KeyEvent.VK_A:
                 controller.requestMovement(-20, 0);
+                controller.setImagePlayer(2);
                 break;
             case KeyEvent.VK_D:
                 controller.requestMovement(20, 0);
+                controller.setImagePlayer(3);
                 break;
             case KeyEvent.VK_ESCAPE:
                 controller.handleEscape();

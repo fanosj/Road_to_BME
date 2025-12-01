@@ -19,16 +19,16 @@ public class GameModel {
     public boolean scrollDown = false;
     private List<GameObject> gameObjects = new ArrayList<>();
     private Player player;
-    private BufferedImage carImg;
-    private BufferedImage playerImg;
+    private List<BufferedImage> images = new ArrayList<>();
+    private int score = 0;
 
-    public GameModel(BufferedImage carImg, BufferedImage playerImg) {
-        this.carImg = carImg;
-        this.playerImg = playerImg;
-        gameObjects.add(new Car(0 * tileSize, 0 * tileSize, tileSize, tileSize, 1, carImg));
-        gameObjects.add(new Car(0 * tileSize, 1 * tileSize, tileSize, tileSize, 2, carImg));
-        gameObjects.add(new Car(0 * tileSize, 2 * tileSize, tileSize, tileSize, 3, carImg));
-        player = new Player(5 * tileSize, 5 * tileSize, tileSize, playerImg);
+    public GameModel(List<BufferedImage> images) {
+        this.score = 0;
+        this.images = images;
+        gameObjects.add(new Car(0 * tileSize, 0 * tileSize, tileSize, tileSize, 1, images.get(4)));
+        gameObjects.add(new Car(0 * tileSize, 1 * tileSize, tileSize, tileSize, 2, images.get(4)));
+        gameObjects.add(new Car(0 * tileSize, 2 * tileSize, tileSize, tileSize, 3, images.get(4)));
+        player = new Player(5 * tileSize, 5 * tileSize, tileSize, images.subList(0,4));
     }
 
     public List<GameObject> getGameObjects() {
@@ -44,6 +44,7 @@ public class GameModel {
             scrollDown = true;
         }
     }
+    public int getScore() {return score;}
 
     public void performScrollStep() {
         player.setSpeedY(20);
@@ -51,6 +52,7 @@ public class GameModel {
         for (GameObject go : gameObjects) {
             go.cameraMove(tileSize / 5);
         }
+        score += tileSize / 5;
     }
 
     public void deleteIfOutOfScreen() {
@@ -72,7 +74,7 @@ public class GameModel {
     }
 
     public synchronized void addNewObject(int x, int y) {
-        gameObjects.add(new Car(x, y , tileSize, tileSize, 1, carImg));
+        gameObjects.add(new Car(x, y , tileSize, tileSize, 1, images.get(4)));
     }
 
     public void stopJump() {
@@ -95,6 +97,7 @@ public class GameModel {
             go.cameraMove(1);
         }
         player.cameraMove();
+        score += 1;
     }
 
     // Input parancs feldolgozása
@@ -108,6 +111,12 @@ public class GameModel {
     }
     public void UpdateGlobalOffsetY() {
         golbalOffsetY = (golbalOffsetY + 1) % tileSize;
+    }
+    public void playImgindex(int x){
+        player.setImgIndex(x);
+    }
+    public void updatePlayerImgIndex(){
+        player.updateImgIndex();
     }
     private int GetLowestObjectY() {
         int lowestY = 0;
