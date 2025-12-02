@@ -5,9 +5,8 @@ import java.awt.event.KeyListener;
 
 public class KeyInputHandler implements KeyListener {
 
-    // A Controllernek szólunk, ha történt valami, nem közvetlenül a Modelnek.
-    // Így a Controller dönthet, hogy továbbítja-e a kérést.
     private GameController controller;
+    private boolean wPressed = false;
 
     public KeyInputHandler(GameController controller) {
         this.controller = controller;
@@ -17,9 +16,13 @@ public class KeyInputHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
         switch (e.getKeyCode()) {
             case KeyEvent.VK_W:
-                controller.requestMovement(0, -20);
-                controller.setImagePlayer(1);
+                if (!wPressed) {
+                    controller.requestMovement(0, -20);
+                    controller.setImagePlayer(1);
+                    wPressed = true;
+                }
                 break;
+
             case KeyEvent.VK_S:
                 controller.requestMovement(0, 20);
                 controller.setImagePlayer(0);
@@ -37,8 +40,14 @@ public class KeyInputHandler implements KeyListener {
                 break;
         }
     }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.VK_W) {
+            wPressed = false;
+        }
+    }
+
     @Override
     public void keyTyped(KeyEvent e) {}
-    @Override
-    public void keyReleased(KeyEvent e) {}
 }

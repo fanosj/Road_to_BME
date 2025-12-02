@@ -13,6 +13,6 @@ public class ScoreEntry implements Comparable<ScoreEntry> {
 
     @Override
     public int compareTo(ScoreEntry o) {
-        return o.score - this.score; // Csökkenő sorrend
+        return o.score - this.score;
     }
 }

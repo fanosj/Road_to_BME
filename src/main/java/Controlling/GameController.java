@@ -15,9 +15,12 @@ public class GameController implements ActionListener {
 
     private GameModel model;
     private GameView view;
-    private GameLoop gameLoop;
-    private Thread gameThread;
+    private Timer gameTimer;
     private ScoreManager scoreManager;
+    private int counter = 0;
+    private int jumpCounter = 0;
+    private int scrollCounter = 0;
+    private boolean isPaused = false;
 
     public GameController(GameView view) {
         this.view = view;
@@ -26,87 +29,87 @@ public class GameController implements ActionListener {
     }
 
     private void initGame() {
-        // 1. Ha már fut egy játék, állítsuk le rendesen!
-        if (gameLoop != null && gameThread != null) {
-            gameLoop.stop(); // Jelezzük, hogy álljon le
-            try {
-                // A LÉNYEG: Megvárjuk, amíg a régi szál TÉNYLEG befejezi a futást.
-                // Addig itt áll a program (pár ezredmásodperc), amíg a szál el nem tűnik.
-                gameThread.join();
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
+        if (gameTimer != null && gameTimer.isRunning()) {
+            gameTimer.stop();
         }
-
-        // 2. Csak ezután hozzuk létre az újat (ez a rész marad a régi)
         List<BufferedImage> images = new java.util.ArrayList<>();
-        BufferedImage img = null;
-        for(int i = 1; i < 5; i++) {
-            img = loadImage("/player" + i + ".png");
-            images.add(img);
-        }
-        for(int i = 1; i < 6; i++) {
-            img = loadImage("/car" + i + ".png");
-            images.add(img);
-        }
-        for(int i = 1; i < 5; i++) {
-            img = loadImage("/road" + i + ".png");
-            images.add(img);
-        }
-
+        for(int i = 1; i < 5; i++) images.add(loadImage("/player" + i + ".png"));
+        for(int i = 1; i < 6; i++) images.add(loadImage("/car" + i + ".png"));
+        for(int i = 1; i < 5; i++) images.add(loadImage("/road" + i + ".png"));
+        for(int i = 1; i < 5; i++) images.add(loadImage("/pedastrian" + i +".png"));
+        images.add(loadImage("/smoke.png"));
+        images.add(loadImage("/coin.png"));
         this.model = new GameModel(images);
         this.view.setModel(model);
 
         KeyInputHandler inputHandler = new KeyInputHandler(this);
-
         for (java.awt.event.KeyListener kl : this.view.getKeyListeners()) {
             this.view.removeKeyListener(kl);
         }
         this.view.addKeyListener(inputHandler);
-        this.gameLoop = new GameLoop(model, view,this);
-        this.gameThread = new Thread(gameLoop);
-        this.gameThread.start();
+        this.gameTimer = new Timer(16, this);
+        this.gameTimer.start();
+
         view.requestFocusInWindow();
     }
-
-    public void handleGameOver() {
-        SwingUtilities.invokeLater(() -> {
-            int finalScore = model.getScore();
-            // Lekérdezzük a jelenlegi nehézséget a mentéshez
-            String difficulty = model.getDifficulty();
-
-            String name = JOptionPane.showInputDialog(
-                    view,
-                    "Sajnos ütköztél!\nSzint: " + difficulty + "\nPontszám: " + finalScore + "\n\nÍrd be a neved:",
-                    "Játék Vége",
-                    JOptionPane.PLAIN_MESSAGE
-            );
-
-            if (name != null && !name.trim().isEmpty()) {
-                // Itt most már a valódi nehézséget mentjük el a "Normál" helyett
-                scoreManager.addScore(name, finalScore, difficulty);
-                showHighScores();
-            }
-        });
-    }
-
-    private void showHighScores() {
-        // Megkeressük a szülő ablakot a Dialoghoz
-        JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(view);
-
-        // Létrehozzuk és megjelenítjük a Swing Dialogot
-        HighScoreDialog dialog = new HighScoreDialog(parentFrame, scoreManager);
-        dialog.setVisible(true); // Mivel modal=true, itt megáll a futás amíg be nem zárják
-    }
-
     @Override
     public void actionPerformed(ActionEvent e) {
         String command = e.getActionCommand();
 
+        if (command != null) {
+            handleMenuCommands(command);
+            return;
+        }
+
+        if (!isPaused && model != null) {
+            gameStep();
+            view.repaint();
+        }
+    }
+
+    private void gameStep() {
+        model.checkScrollCondition();
+
+        if (model.scrollDown) {
+            model.addIfScroll(scrollCounter);
+            model.performScrollStep();
+            scrollCounter++;
+            if (scrollCounter >= 5) {
+                model.stopScroll();
+                scrollCounter = 0;
+            }
+        }
+
+        if (counter >= 10) {
+            model.addIfGlobal();
+            model.moveWorldStep();
+            counter = 0;
+            model.UpdateGlobalOffsetY();
+        }
+        counter++;
+
+        if (model.jump) {
+            if (jumpCounter < 5) {
+                model.updatePlayerImgIndex();
+                model.performJumpStep();
+                jumpCounter++;
+            } else {
+                model.stopJump();
+                jumpCounter = 0;
+            }
+        }
+
+        boolean collision = model.updatePositionsAndCheckCollision();
+        if (collision || model.isPlayerOutOfScreen()) {
+            gameTimer.stop();
+            handleGameOver();
+        }
+    }
+
+    private void handleMenuCommands(String command) {
         switch (command) {
             case GameMenuBar.CMD_NEW_GAME:
                 initGame();
-                view.requestFocusInWindow();
                 break;
             case GameMenuBar.CMD_EXIT:
                 System.exit(0);
@@ -114,11 +117,9 @@ public class GameController implements ActionListener {
             case GameMenuBar.CMD_SHOW_HIGHSCORE:
                 showHighScores();
                 break;
-
-            // --- ÚJ RÉSZEK ---
             case GameMenuBar.CMD_DIFF_EASY:
                 if(model != null) model.setDifficulty("Könnyű");
-                view.requestFocusInWindow(); // Visszaadjuk a fókuszt, hogy lehessen mozogni
+                view.requestFocusInWindow();
                 break;
             case GameMenuBar.CMD_DIFF_MEDIUM:
                 if(model != null) model.setDifficulty("Közepes");
@@ -130,14 +131,22 @@ public class GameController implements ActionListener {
                 break;
         }
     }
-    public void handleEscape() {
-        // 1. Pause váltása
-        if (gameLoop != null) {
-            gameLoop.togglePause();
-        }
-        boolean isPaused = gameLoop.isPaused();
 
-        // 2. Ablak és Menü kezelése
+    public void handleGameOver() {
+        SwingUtilities.invokeLater(() -> {
+            int finalScore = model.getScore();
+            String diff = model.getDifficulty();
+            String name = JOptionPane.showInputDialog(
+                    view, "You Died!\nYour score: " + finalScore + "\nEnter Your Name: ", "Game Over", JOptionPane.PLAIN_MESSAGE
+            );
+            if (name != null && !name.trim().isEmpty()) {
+                scoreManager.addScore(name, finalScore, diff);
+                showHighScores();
+            }
+        });
+    }
+    public void handleEscape() {
+        isPaused = !isPaused;
         java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor(view);
 
         if (window instanceof JFrame) {
@@ -145,24 +154,12 @@ public class GameController implements ActionListener {
             JMenuBar bar = frame.getJMenuBar();
 
             if (bar != null && bar.getMenuCount() > 0) {
-                // A. LÁTHATÓSÁG KAPCSOLÁSA
-                // Ha szünet van -> Legyen látható a csík. Ha nincs -> Tűnjön el.
                 bar.setVisible(isPaused);
-
-                // B. ABLAK ÚJRATERVEZÉSE (Nagyon fontos!)
-                // Mivel a menüsor megjelenése megváltoztatja az ablak tartalmát,
-                // szólni kell a keretnek, hogy rajzolja újra a layoutot.
                 frame.revalidate();
                 frame.repaint();
-
-                // C. MENÜ LENYITÁSA
                 JMenu gameMenu = bar.getMenu(0);
-
-                // Csak akkor nyitjuk le, ha épp most léptünk be a szünetbe
                 if (isPaused) {
                     gameMenu.setSelected(true);
-                    // Egy pici késleltetés néha kellhet, hogy a revalidate lefusson,
-                    // de általában működik enélkül is.
                     gameMenu.setPopupMenuVisible(true);
                 } else {
                     gameMenu.setPopupMenuVisible(false);
@@ -170,11 +167,14 @@ public class GameController implements ActionListener {
                 }
             }
         }
-
-        // 3. Fókusz visszaadása a játéknak
         if (isPaused) {
             view.requestFocusInWindow();
         }
+    }
+    private void showHighScores() {
+        JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(view);
+        HighScoreDialog dialog = new HighScoreDialog(parentFrame, scoreManager);
+        dialog.setVisible(true);
     }
 
     public void requestMovement(int speedX, int speedY) {
@@ -184,7 +184,6 @@ public class GameController implements ActionListener {
     public void setImagePlayer(int x){
         model.playImgindex(x);
     }
-
 
     private BufferedImage loadImage(String path) {
         BufferedImage img = null;

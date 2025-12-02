@@ -2,7 +2,6 @@ package GameSystem;
 
 import javax.swing.*;
 
-// Ez az osztály felel a játék ablakáért (a keretért).
 public class GameWindow extends JFrame {
 
     public GameWindow(GameView view) {
