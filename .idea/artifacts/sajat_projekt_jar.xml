@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="sajat-projekt:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/sajat_projekt_jar</output-path>
+    <root id="archive" name="sajat-projekt.jar">
+      <element id="module-output" name="sajat-projekt" />
+    </root>
+  </artifact>
+</component>
