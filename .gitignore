@@ -30,3 +30,6 @@ bin/
 .DS_Store
 # Project exclude paths
 /target/
+
+### Local game data ###
+leaderboard.json

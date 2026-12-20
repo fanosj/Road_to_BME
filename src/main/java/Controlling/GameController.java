@@ -118,15 +118,15 @@ public class GameController implements ActionListener {
                 showHighScores();
                 break;
             case GameMenuBar.CMD_DIFF_EASY:
-                if(model != null) model.setDifficulty("Könnyű");
+                if(model != null) model.setDifficulty("Easy");
                 view.requestFocusInWindow();
                 break;
             case GameMenuBar.CMD_DIFF_MEDIUM:
-                if(model != null) model.setDifficulty("Közepes");
+                if(model != null) model.setDifficulty("Medium");
                 view.requestFocusInWindow();
                 break;
             case GameMenuBar.CMD_DIFF_HARD:
-                if(model != null) model.setDifficulty("Nehéz");
+                if(model != null) model.setDifficulty("Hard");
                 view.requestFocusInWindow();
                 break;
         }
@@ -191,7 +191,7 @@ public class GameController implements ActionListener {
             img = ImageIO.read(getClass().getResource(path));
         } catch (Exception e) {
             e.printStackTrace();
-            System.err.println("Hiba a kép betöltésekor: " + path);
+            System.err.println("Error when loading picture: " + path);
         }
         return img;
     }

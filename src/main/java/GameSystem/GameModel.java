@@ -255,9 +255,9 @@ public class GameModel {
     public void moveWorldStep() {
         int speed = 0;
         switch (difficulty){
-            case "Könnyű" : speed = 1; break;
-            case "Közepes" : speed = 2; break;
-            case "Nehéz" : speed = 3; break;
+            case "Easy" : speed = 1; break;
+            case "Medium" : speed = 2; break;
+            case "Hard" : speed = 3; break;
         }
         for (GameObject go : gameObjects) {
             go.cameraMove(speed);
